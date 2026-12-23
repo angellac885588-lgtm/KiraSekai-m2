@@ -1,0 +1,236 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() > 0
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCompanionId(val) {
+      return val is string && val in ['aoi', 'haru', 'nori'];
+    }
+
+    function isValidMood(val) {
+      return val is string && val in ['neutral', 'happy', 'shy', 'curious', 'thoughtful', 'teasing'];
+    }
+
+    function isValidMemoryCategory(val) {
+      return val is string && val in ['gusto', 'rutina', 'momento', 'persona', 'entorno'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'activeCompanionId',
+          'bondXp',
+          'autoSpeak',
+          'theme',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'activeCompanionId',
+          'bondXp',
+          'autoSpeak',
+          'theme',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && isValidCompanionId(data.activeCompanionId)
+        && data.bondXp is number
+        && data.bondXp >= 0
+        && data.bondXp <= 1000000
+        && data.autoSpeak is bool
+        && data.theme is string
+        && data.theme in ['dark', 'light']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'role',
+          'text',
+          'companionId',
+          'mood',
+          'source',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'role',
+          'text',
+          'companionId',
+          'mood',
+          'source',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.role is string
+        && data.role in ['user', 'assistant']
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 1200
+        && isValidCompanionId(data.companionId)
+        && isValidMood(data.mood)
+        && data.source is string
+        && data.source in ['text', 'voice', 'camera']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMemoryItem(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'detail',
+          'category',
+          'companionId',
+          'source',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'detail',
+          'category',
+          'companionId',
+          'source',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 60
+        && data.detail is string
+        && data.detail.size() >= 1
+        && data.detail.size() <= 240
+        && isValidMemoryCategory(data.category)
+        && isValidCompanionId(data.companionId)
+        && data.source is string
+        && data.source in ['chat', 'camera', 'manual']
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['activeCompanionId', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['autoSpeak', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'updatedAt'])
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['bondXp', 'updatedAt'])
+            && incoming().bondXp >= existing().bondXp
+            && incoming().bondXp <= existing().bondXp + 50
+          )
+        );
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      match /messages/{messageId} {
+        allow get: if isValidId(userId)
+          && isValidId(messageId)
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(messageId)
+          && isVerifiedOwner(userId)
+          && isValidChatMessage(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isValidId(userId)
+          && isValidId(messageId)
+          && isVerifiedOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      match /memories/{memoryId} {
+        allow get: if isValidId(userId)
+          && isValidId(memoryId)
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(memoryId)
+          && isVerifiedOwner(userId)
+          && isValidMemoryItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(memoryId)
+          && isVerifiedOwner(userId)
+          && isValidMemoryItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().source == existing().source
+          && incoming().companionId == existing().companionId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'detail', 'category'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isValidId(userId)
+          && isValidId(memoryId)
+          && isVerifiedOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

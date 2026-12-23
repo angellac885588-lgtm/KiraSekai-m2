@@ -1,0 +1,88 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+  overscroll-behavior-y: contain;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0px, env(safe-area-inset-top));
+}
+
+/* Gentle compositor-only breathing motion for the live companion portrait */
+@keyframes companion-breathe {
+  0%, 100% {
+    transform: scale(1.015) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.032) translate3d(0, -4px, 0);
+  }
+}
+
+.animate-companion-breathe {
+  animation: companion-breathe 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes voice-bar {
+  0%, 100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-voice-bar {
+  animation: voice-bar 0.75s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-companion-breathe,
+  .animate-voice-bar {
+    animation: none;
+  }
+}
+
+/* Subtle custom scrollbars for desktop side panels */
+.scroll-subtle::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.scroll-subtle::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-subtle::-webkit-scrollbar-thumb {
+  background: rgba(169, 163, 184, 0.25);
+  border-radius: 999px;
+}
+
+.dark .scroll-subtle::-webkit-scrollbar-thumb {
+  background: rgba(169, 163, 184, 0.18);
+}

@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Preferences, active companion selection, and bond progression for a KiraSekai user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "activeCompanionId": {
+          "type": "string",
+          "enum": ["aoi", "haru", "nori"]
+        },
+        "bondXp": {
+          "type": "number"
+        },
+        "autoSpeak": {
+          "type": "boolean"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "activeCompanionId",
+        "bondXp",
+        "autoSpeak",
+        "theme",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Single message exchanged between the user and an anime companion.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "companionId": {
+          "type": "string",
+          "enum": ["aoi", "haru", "nori"]
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["neutral", "happy", "shy", "curious", "thoughtful", "teasing"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["text", "voice", "camera"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "role",
+        "text",
+        "companionId",
+        "mood",
+        "source",
+        "createdAt"
+      ]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Persistent memory note remembered by the companion across sessions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "category": {
+          "type": "string",
+          "enum": ["gusto", "rutina", "momento", "persona", "entorno"]
+        },
+        "companionId": {
+          "type": "string",
+          "enum": ["aoi", "haru", "nori"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["chat", "camera", "manual"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "detail",
+        "category",
+        "companionId",
+        "source",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, companion selection, bond XP, and voice/theme preferences."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Conversation history between the user and their companions."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Growing long-term memories extracted from chats, Explorer captures, or manual notes."
+    }
+  }
+}

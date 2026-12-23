@@ -1,0 +1,6 @@
+{
+  "name": "KiraSekai",
+  "description": "Tu compañera virtual anime con conversación natural por voz, modo explorador con cámara y memoria creciente, lista para Android.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
