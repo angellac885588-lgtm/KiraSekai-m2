@@ -18,6 +18,7 @@ const run = (cmd) => {
 };
 
 if (!fs.existsSync(androidDir)) {
+ fs.writeFileSync('capacitor.config.json', '{"appId":"com.kirasekai.app","appName":"KiraSekai","webDir":"dist"}');
   run('npx cap add android');
 }
 
